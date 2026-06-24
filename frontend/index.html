@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediGuide AI</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="container">
+
+        <div class="hero-section">
+
+            <div class="logo-circle">
+                🩺
+            </div>
+
+            <h1>MediGuide AI</h1>
+
+            <p class="subtitle">
+                AI-Powered Symptom Assessment Assistant
+            </p>
+
+            <p class="hero-description">
+                Get instant symptom analysis, severity assessment, and specialist recommendations.
+            </p>
+
+        </div>
+
+        <div class="input-card">
+
+            <textarea
+                id="symptoms"
+                placeholder="Describe your symptoms..."
+            ></textarea>
+
+            <button id="predict-btn">
+                Predict Disease
+            </button>
+
+        </div>
+
+        <div class="matches-card hidden" id="matches-card">
+
+            <h2>🧠 Top Disease Matches</h2>
+
+            <div id="matches-container">
+
+            </div>
+
+        </div>
+
+        <div id="result-card" class="result-card hidden">
+
+            <h2>📋 Prediction Result</h2>
+
+            <p>
+                <strong>🦠 Disease:</strong>
+                <span id="disease">-</span>
+            </p>
+
+            <p>
+                <strong>⚠️ Severity:</strong>
+                <span id="severity" class="badge">-</span>
+            </p>
+
+            <p>
+                <strong>👨‍⚕️ Specialist:</strong>
+                <span id="specialist">-</span>
+            </p>
+
+            <p>
+                <strong>❓ Follow-up Question:</strong>
+                <span id="question">-</span>
+            </p>
+
+        </div>
+
+        <div class="footer">
+            Built with ❤️ using HTML, CSS, JavaScript & AI
+        </div>
+
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

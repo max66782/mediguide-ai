@@ -1,0 +1,5 @@
+disease,severity,specialist,follow_up_question
+Flu,Low,General Physician,Do you have a runny nose?
+Food Poisoning,Medium,General Physician,Do you feel like vomiting?
+Tuberculosis,High,General Physician,How long have you had the cough?
+Heart Disease,Critical,General Physician,Do you feel breathlessness?

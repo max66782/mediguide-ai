@@ -1,0 +1,21 @@
+symptoms,disease,severity
+symptoms,disease,severity
+fever cough headache,Flu,Low
+high fever body ache headache,Flu,Low
+runny nose cough fever,Flu,Low
+sore throat fever fatigue,Flu,Low
+
+stomach ache,Food Poisoning,Medium
+stomach pain vomiting,Food Poisoning,Medium
+nausea stomach cramps,Food Poisoning,Medium
+diarrhea vomiting stomach pain,Food Poisoning,Medium
+
+persistent cough weight loss night sweats,Tuberculosis,High
+cough for three weeks weight loss,Tuberculosis,High
+long term cough chest pain,Tuberculosis,High
+night sweats fatigue persistent cough,Tuberculosis,High
+
+chest pain shortness of breath pain radiating to left arm,Heart Disease,Critical
+chest tightness breathlessness,Heart Disease,Critical
+pain in chest while walking,Heart Disease,Critical
+left arm pain chest discomfort dizziness,Heart Disease,Critical
