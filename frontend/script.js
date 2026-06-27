@@ -1,10 +1,10 @@
 const button = document.getElementById("predict-btn");
 
-button.addEventListener("click", () => {
+button.addEventListener("click", async () => {
     button.textContent = "Analyzing Symptoms...";
     button.disabled = true;
 
-    setTimeout(() => {
+    setTimeout(async () => {
         const matchesContainer =
             document.getElementById("matches-container");
 
@@ -14,47 +14,62 @@ button.addEventListener("click", () => {
         const resultCard =
             document.getElementById("result-card");
 
-        matchesContainer.innerHTML = `
-            <div class="match-item">
-                <span>Flu</span>
-                <span class="match-score">91%</span>
-            </div>
+        try {
+            const userSymptoms =
+                document.getElementById("symptoms").value;
+            const response = await fetch(
+                `http://127.0.0.1:8000/predict?symptoms=${encodeURIComponent(userSymptoms)}`
+            );
 
-            <div class="match-item">
-                <span>Tuberculosis</span>
-                <span class="match-score">43%</span>
-            </div>
+            const data = await response.json();
 
-            <div class="match-item">
-                <span>Food Poisoning</span>
-                <span class="match-score">18%</span>
-            </div>
-        `;
+            if (data.error) {
+                alert(data.error);
+                return;
+            }
 
-        document.getElementById("disease").textContent =
-            "Flu";
+            matchesContainer.innerHTML = "";
 
-        const severityElement =
-            document.getElementById("severity");
+            data.matches.forEach(match => {
+                matchesContainer.innerHTML += `
+                    <div class="match-item">
+                        <span>${match.disease}</span>
+                        <span class="match-score">${match.score}%</span>
+                    </div>
+                `;
+            });
 
-        severityElement.textContent = "Low";
+            document.getElementById("disease").textContent =
+                data.disease;
 
-        severityElement.className =
-            "badge low";
+            const severityElement =
+                document.getElementById("severity");
 
-        document.getElementById("specialist").textContent =
-            "General Physician";
+            severityElement.textContent = data.severity;
 
-        document.getElementById("question").textContent =
-            "Do you have a runny nose?";
+            const severityClass =
+                data.severity.toLowerCase();
 
-        matchesCard.classList.remove("hidden");
-        matchesCard.classList.add("show");
+            severityElement.className =
+                `badge ${severityClass}`;
 
-        resultCard.classList.remove("hidden");
-        resultCard.classList.add("show");
+            document.getElementById("specialist").textContent =
+                data.specialist;
 
-        button.textContent = "Predict Disease";
-        button.disabled = false;
+            document.getElementById("question").textContent =
+                data.question;
+
+            matchesCard.classList.remove("hidden");
+            matchesCard.classList.add("show");
+
+            resultCard.classList.remove("hidden");
+            resultCard.classList.add("show");
+        } catch (error) {
+            console.error(error);
+            alert("Backend connection failed. Check FastAPI server and browser console.");
+        } finally {
+            button.textContent = "Predict Disease";
+            button.disabled = false;
+        }
     }, 1500);
 });
