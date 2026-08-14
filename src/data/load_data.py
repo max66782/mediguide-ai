@@ -15,7 +15,15 @@ def load_csv(file_path):
 
 def get_disease_info(disease_name, metadata_records):
     for record in metadata_records:
-        if record["disease"] == disease_name:
+        if record["disease"].strip().lower() == disease_name.strip().lower():
             return record
+
+    return None
+
+
+def get_description(disease_name, description_records):
+    for record in description_records:
+        if record["Disease"].strip().lower() == disease_name.strip().lower():
+            return record["Description"]
 
     return None

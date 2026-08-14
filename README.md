@@ -12,9 +12,7 @@
 
 ## 📌 Overview
 
-MediGuide AI is an intelligent disease prediction system designed to provide symptom-based disease predictions using Machine Learning.
-
-The project combines a FastAPI backend, a responsive frontend, and a modular ML pipeline. It is currently evolving into a scalable healthcare AI platform with an emphasis on data engineering, knowledge-base construction, and explainable predictions.
+MediGuide AI is an intelligent disease prediction system that predicts likely diseases from a set of selected symptoms. A Logistic Regression model, trained on ~247K labeled symptom records across 721 diseases, drives a FastAPI backend with a lightweight HTML/CSS/JS frontend.
 
 > **Disclaimer:** This project is intended for educational and research purposes only. It should **not** be used as a substitute for professional medical advice, diagnosis, or treatment.
 
@@ -22,15 +20,13 @@ The project combines a FastAPI backend, a responsive frontend, and a modular ML 
 
 # ✨ Features
 
-- 🔍 Symptom-based disease prediction
-- 🤖 Machine Learning powered by Logistic Regression
-- 📊 Probability-based predictions
+- 🔍 Symptom-based disease prediction across 721 diseases
+- 🤖 Machine Learning powered by Logistic Regression (~87% held-out test accuracy)
+- 📊 Probability-based top-5 disease matches
+- 🧩 Related-symptom suggestions ("you might also have...") based on symptom co-occurrence
+- 📖 Disease descriptions where available
 - ⚡ FastAPI REST API
-- 💻 Interactive frontend
-- 📂 Modular project architecture
-- 🧠 Initial medical knowledge-base pipeline
-- 📈 Data inspection & preprocessing utilities
-- 🔄 Easily extendable ML pipeline
+- 💻 Interactive frontend with symptom autocomplete
 
 ---
 
@@ -53,9 +49,9 @@ The project combines a FastAPI backend, a responsive frontend, and a modular ML 
 mediguide-ai/
 │
 ├── datasets/
-│   ├── raw/
-│   ├── external/
-│   ├── sources/
+│   ├── raw/               # disease_metadata.csv (severity/specialist/follow-up)
+│   ├── external/          # supplementary datasets
+│   ├── sources/           # training data + disease descriptions
 │   └── knowledge_base/
 │
 ├── frontend/
@@ -66,11 +62,15 @@ mediguide-ai/
 │
 ├── src/
 │   ├── api/
+│   │   └── app.py               # FastAPI app: /symptoms, /predict, /suggest-symptoms
 │   ├── data/
-│   ├── data_pipeline/
-│   ├── engine/
-│   ├── models/
-│   └── main.py
+│   │   └── load_data.py         # CSV loading + metadata/description lookups
+│   └── models/
+│       ├── train_model_v2.py            # trains the Logistic Regression model
+│       ├── build_symptom_cooccurrence.py  # builds the symptom suggestion map
+│       ├── model.joblib                 # trained model (gitignored)
+│       ├── symptom_columns.json         # symptom feature order the model expects
+│       └── symptom_cooccurrence.json    # precomputed symptom similarity map
 │
 ├── requirements.txt
 └── README.md
@@ -81,25 +81,22 @@ mediguide-ai/
 # ⚙️ Application Workflow
 
 ```text
-User
+User selects symptoms in the frontend
    │
    ▼
-Frontend
+FastAPI (/predict)
    │
    ▼
-FastAPI
+Symptom vector built from symptom_columns.json
    │
    ▼
-Symptom Processing
+Logistic Regression model → top-5 disease probabilities
    │
    ▼
-Machine Learning Model
+Metadata + description lookup (when available)
    │
    ▼
-Disease Prediction
-   │
-   ▼
-Frontend Response
+Frontend renders matches, severity, specialist, description
 ```
 
 ---
@@ -155,11 +152,41 @@ pip install -r requirements.txt
 
 ---
 
-## Run FastAPI
+## Train the Model
+
+The trained model artifacts (`model.joblib`, `symptom_columns.json`) are gitignored, so generate them locally before running the API:
+
+```bash
+python src/models/train_model_v2.py
+python src/models/build_symptom_cooccurrence.py
+```
+
+This requires `datasets/sources/Final_Augmented_dataset_Diseases_and_Symptoms.csv`, which is not committed to the repo due to its size (~190MB) — obtain it separately and place it under `datasets/sources/`.
+
+---
+
+## Run the Backend
 
 ```bash
 uvicorn src.api.app:app --reload
 ```
+
+The API runs at `http://127.0.0.1:8000`.
+
+## Run the Frontend
+
+From the `frontend/` directory, serve the static files (e.g. `python -m http.server 5500`) and open `index.html` in your browser. The frontend expects the API at `http://127.0.0.1:8000` (see `API_BASE` in `frontend/script.js`).
+
+---
+
+## API Endpoints
+
+| Method | Endpoint             | Description                                              |
+| ------ | --------------------- | --------------------------------------------------------- |
+| GET    | `/`                   | Health check                                               |
+| GET    | `/symptoms`           | List of all symptoms the model accepts                     |
+| POST   | `/predict`            | Predict top-5 diseases from a list of selected symptoms    |
+| POST   | `/suggest-symptoms`   | Suggest related symptoms based on the current selection    |
 
 ---
 
@@ -167,47 +194,29 @@ uvicorn src.api.app:app --reload
 
 ### ✅ Completed
 
-- Frontend Interface
-- FastAPI Backend
-- Disease Prediction Engine
-- Logistic Regression Model
-- Probability-Based Predictions
-- Dataset Loading Pipeline
-- Initial Data Engineering Pipeline
-- Medical Knowledge Base Structure
+- FastAPI backend with `/symptoms`, `/predict`, `/suggest-symptoms`
+- Logistic Regression model across 721 diseases (~87% test accuracy)
+- Probability-based top-5 disease matches
+- Related-symptom suggestions via symptom co-occurrence
+- Interactive frontend with symptom autocomplete
 
 ---
 
-### 🚧 In Progress
+### 🚧 Known Gaps
 
-- Medical Knowledge Base
-- Data Standardization Pipeline
-- Dataset Integration
-- Feature Engineering
+- Severity/specialist metadata (`disease_metadata.csv`) only covers a handful of diseases; most predictions fall back to generic defaults
+- Disease descriptions (`Disease_Description.csv`) only cover ~40 of the 721 predicted diseases
+- No automated test coverage
+- CORS is currently open to all origins (`allow_origins=["*"]`) — fine for local dev, should be restricted before any real deployment
 
 ---
 
 ### 🎯 Planned
 
-- Synthetic Patient Generator
-- Multi-Model Benchmarking
-- Explainable AI
-- Follow-up Question Engine
-- Advanced Disease Ranking
-- Knowledge Graph Integration
-
----
-
-# 🧪 Future Vision
-
-The long-term goal of MediGuide AI is to evolve into a comprehensive medical AI platform featuring:
-
-- Large-scale curated medical knowledge base
-- Synthetic patient generation
-- Explainable AI
-- Advanced Machine Learning & Deep Learning models
-- Clinical decision support
-- Interactive diagnostic workflow
+- Expand disease metadata/description coverage
+- Automated tests for prediction and suggestion logic
+- Explainable AI (why a disease was predicted from the given symptoms)
+- Advanced disease ranking
 
 ---
 

@@ -30,12 +30,34 @@
 
         <div class="input-card">
 
-            <textarea
-                id="symptoms"
-                placeholder="Describe your symptoms..."
-            ></textarea>
+            <div class="symptom-search-wrapper">
 
-            <button id="predict-btn">
+                <input
+                    type="text"
+                    id="symptom-search"
+                    placeholder="Search symptoms (e.g. fever, cough, headache)..."
+                    autocomplete="off"
+                >
+
+                <div id="symptom-suggestions" class="symptom-suggestions hidden">
+
+                </div>
+
+            </div>
+
+            <p class="hint">
+                Select at least 3 symptoms for an accurate prediction.
+            </p>
+
+            <div id="selected-symptoms" class="selected-symptoms">
+
+            </div>
+
+            <div id="suggested-symptoms" class="suggested-symptoms hidden">
+
+            </div>
+
+            <button id="predict-btn" disabled>
                 Predict Disease
             </button>
 
@@ -58,6 +80,11 @@
             <p>
                 <strong>🦠 Disease:</strong>
                 <span id="disease">-</span>
+            </p>
+
+            <p>
+                <strong>📖 About:</strong>
+                <span id="description">-</span>
             </p>
 
             <p>

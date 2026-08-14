@@ -1,143 +1,50 @@
+import json
+import time
+
+import joblib
 import pandas as pd
-from sklearn.model_selection import train_test_split
-from sklearn.compose import ColumnTransformer
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score
+from sklearn.model_selection import train_test_split
 
-DATA_PATH = "datasets/external/Healthcare.csv"
+DATA_PATH = "datasets/sources/Final_Augmented_dataset_Diseases_and_Symptoms.csv"
+MIN_SAMPLES_PER_CLASS = 5
 
-df = pd.read_csv(DATA_PATH)
+data = pd.read_csv(DATA_PATH)
+print("Dataset Shape:", data.shape)
 
-print("Dataset Shape:")
-print(df.shape)
+# Drop diseases with too few samples to stratify a train/test split
+counts = data["diseases"].value_counts()
+keep = counts[counts >= MIN_SAMPLES_PER_CLASS].index
+data = data[data["diseases"].isin(keep)]
+print("After dropping rare classes (<%d samples): %s, diseases: %d" % (
+    MIN_SAMPLES_PER_CLASS, data.shape, data["diseases"].nunique()
+))
 
-print("\nColumns:")
-print(df.columns)
+symptom_columns = [c for c in data.columns if c != "diseases"]
 
-print("\nDataset Info:")
-print("========== BASIC INFORMATION ==========\n")
-
-print("Dataset Shape:")
-print(df.shape)
-
-print("\nColumns:")
-print(df.columns)
-
-print("\nGender Distribution:")
-print(df["Gender"].value_counts())
-
-print("\nUnique Gender Values:")
-print(df["Gender"].unique())
-
-print("\nNumber of Diseases:")
-print(df["Disease"].nunique())
-
-print("\nAge Statistics:")
-print(df["Age"].describe())
-
-print("\nFirst 5 Symptoms:")
-print(df["Symptoms"].head())
-
-print("\n========== FEATURE SEPARATION ==========\n")
-
-# Features
-X = df[["Symptoms", "Age", "Gender", "Symptom_Count"]]
-
-# Target
-y = df["Disease"]
-
-print("Feature Shape:", X.shape)
-print("Target Shape:", y.shape)
-
-print("\nFeature Columns:")
-print(X.columns)
-
-print("\nTarget Sample:")
-print(y.head())
-
-print("\n========== TRAIN-TEST SPLIT ==========\n")
+X = data[symptom_columns]
+y = data["diseases"]
 
 X_train, X_test, y_train, y_test = train_test_split(
-    X,
-    y,
-    test_size=0.2,
-    random_state=42,
-    stratify=y
+    X, y, test_size=0.2, random_state=42, stratify=y
 )
+print("Training samples:", len(X_train))
+print("Testing samples:", len(X_test))
 
-print("Training Features:", X_train.shape)
-print("Testing Features :", X_test.shape)
+t0 = time.time()
+model = LogisticRegression(max_iter=200, n_jobs=-1)
+model.fit(X_train, y_train)
+print("Fit time:", round(time.time() - t0, 1), "s")
 
-print("Training Labels  :", y_train.shape)
-print("Testing Labels   :", y_test.shape)
-
-print("\n========== PREPROCESSOR ==========\n")
-
-preprocessor = ColumnTransformer(
-    transformers=[
-        (
-            "symptoms",
-            TfidfVectorizer(),
-            "Symptoms"
-        ),
-        (
-            "numerical",
-            StandardScaler(),
-            ["Age", "Symptom_Count"]
-        ),
-        (
-            "gender",
-            OneHotEncoder(handle_unknown="ignore"),
-            ["Gender"]
-        )
-    ]
-)
-
-print(preprocessor)
-
-print("\n========== FEATURE ENGINEERING ==========\n")
-
-# Learn preprocessing from training data
-X_train_processed = preprocessor.fit_transform(X_train)
-
-# Apply same preprocessing to test data
-X_test_processed = preprocessor.transform(X_test)
-
-print("Processed Training Shape:", X_train_processed.shape)
-print("Processed Testing Shape :", X_test_processed.shape)
-
-print("\n========== MODEL TRAINING ==========\n")
-
-model = LogisticRegression(
-    max_iter=1000,
-    random_state=42
-)
-
-model.fit(X_train_processed, y_train)
-
-print("Model training completed successfully!")
-
-predictions = model.predict(X_test_processed)
-
+predictions = model.predict(X_test)
 accuracy = accuracy_score(y_test, predictions)
+print(f"Test Accuracy: {accuracy * 100:.2f}%")
 
-print(f"Test Accuracy: {accuracy:.4f}")
+# Save model + the exact symptom column order the model expects as input
+joblib.dump(model, "src/models/model.joblib")
 
-print("\nTop 10 Disease Counts:\n")
-print(df["Disease"].value_counts().head(10))
+with open("src/models/symptom_columns.json", "w") as f:
+    json.dump(symptom_columns, f)
 
-print("\n========== DATASET CONSISTENCY CHECK ==========\n")
-
-duplicate_symptoms = (
-    df.groupby("Symptoms")["Disease"]
-      .nunique()
-      .sort_values(ascending=False)
-)
-
-print("Maximum diseases for a single symptom combination:",
-      duplicate_symptoms.max())
-
-print("\nTop 10 ambiguous symptom combinations:")
-print(duplicate_symptoms.head(10))
+print("\nModel and symptom column list saved successfully!")
